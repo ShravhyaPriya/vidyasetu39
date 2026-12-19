@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VidyaSetu by Shravhya Priya — Digital Library &amp; Voice-Enabled Knowledge Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#faf9f6',
+            ivory: '#f4f1ea',
+            warmborder: '#e5e0d5',
+            tealbrand: '#0f4c4c',
+            'tealbrand-light': '#115e59',
+            'tealbrand-soft': '#e6f2f1',
+            saffron: '#d97706',
+            'saffron-light': '#f59e0b',
+            'saffron-soft': '#fef3c7'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            editorial: ['Playfair Display', 'Georgia', 'serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { background: #faf9f6; color: #1c1917; font-family: 'Inter', system-ui, sans-serif; }
+    .editorial-card { background: #ffffff; border: 1px solid #e5e0d5; box-shadow: 0 2px 10px rgba(15,76,76,0.04); }
+    .editorial-card-hover { transition: transform 0.18s ease, box-shadow 0.18s ease; }
+    .editorial-card-hover:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(15,76,76,0.08); }
+    .hero-banner { background: linear-gradient(135deg, #0f4c4c 0%, #115e59 100%); }
+    .book-sheet { background: #faf9f6; border: 1px solid #d6d3d1; }
+    .low-bandwidth * { box-shadow: none !important; transition: none !important; }
+    .fc-scene { perspective: 1000px; height: 220px; }
+    .fc-card { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.55s; cursor: pointer; }
+    .fc-card.is-flipped { transform: rotateY(180deg); }
+    .fc-face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 1.25rem; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.5rem; gap: 0.75rem; }
+    .fc-back { transform: rotateY(180deg); }
+    .mic-listening { animation: pulseRing 1.2s infinite; background: #dc2626 !important; color: #fff !important; }
+    @keyframes pulseRing { 0% { box-shadow: 0 0 0 0 rgba(220,38,38,0.5); } 70% { box-shadow: 0 0 0 12px rgba(220,38,38,0); } 100% { box-shadow: 0 0 0 0 rgba(220,38,38,0); } }
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Banner -->
+  <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-2xl bg-tealbrand text-white text-xs font-semibold shadow-xl flex items-center gap-3 no-print">
+    <span id="toastMsg">Ready</span>
+    <button type="button" onclick="hideToast()" class="text-amber-300 font-bold cursor-pointer">&times;</button>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-warmborder no-print">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="navigateTo('home')">
+        <div class="w-9 h-9 rounded-xl bg-tealbrand text-white flex items-center justify-center font-bold text-sm">VS</div>
+        <div>
+          <div class="font-editorial font-bold text-tealbrand text-lg leading-none">VidyaSetu</div>
+          <div class="text-[10px] text-slate-500 font-medium">Digital Library · Govt. Schools</div>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+        <button type="button" onclick="navigateTo('home')" data-nav="home" id="navHome" class="nav-btn px-3 py-1.5 rounded-full hover:bg-tealbrand-soft text-slate-700 cursor-pointer">Home</button>
+        <button type="button" onclick="navigateTo('library')" data-nav="library" id="navLibrary" class="nav-btn px-3 py-1.5 rounded-full hover:bg-tealbrand-soft text-slate-700 cursor-pointer">Library</button>
+        <button type="button" onclick="navigateTo('pyq')" data-nav="pyq" id="navPyq" class="nav-btn px-3 py-1.5 rounded-full hover:bg-saffron-soft text-amber-900 cursor-pointer">PYQ Vault</button>
+        <button type="button" onclick="navigateTo('analysis')" data-nav="analysis" id="navAnalysis" class="nav-btn px-3 py-1.5 rounded-full hover:bg-tealbrand-soft text-slate-700 cursor-pointer">Repeated Qs</button>
+        <button type="button" onclick="navigateTo('ai')" data-nav="ai" id="navAi" class="nav-btn px-3 py-1.5 rounded-full hover:bg-tealbrand-soft text-slate-700 cursor-pointer">Vidya AI</button>
+        <button type="button" onclick="navigateTo('audio')" data-nav="audio" id="navAudio" class="nav-btn px-3 py-1.5 rounded-full hover:bg-tealbrand-soft text-slate-700 cursor-pointer">Audio</button>
+        <button type="button" onclick="navigateTo('practice')" data-nav="practice" id="navPractice" class="nav-btn px-3 py-1.5 rounded-full hover:bg-tealbrand-soft text-slate-700 cursor-pointer">Quiz</button>
+        <button type="button" onclick="navigateTo('forum')" data-nav="forum" id="navForum" class="nav-btn px-3 py-1.5 rounded-full hover:bg-tealbrand-soft text-slate-700 cursor-pointer">Forum</button>
+        <button type="button" onclick="navigateTo('staff')" data-nav="staff" id="navStaff" class="nav-btn hidden px-3 py-1.5 rounded-full bg-saffron-soft text-amber-900 cursor-pointer">Staff Portal</button>
+      </nav>
+
+      <!-- Utility & Staff Auth Controls -->
+      <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+        <button type="button" onclick="toggleLang()" class="px-2.5 py-1 rounded-full border border-warmborder bg-paper font-semibold text-tealbrand cursor-pointer">EN / ಕನ್ನಡ</button>
+        <button type="button" onclick="adjustGlobalFont(1)" title="Increase Font" class="px-2 py-1 rounded-full border border-warmborder bg-paper font-bold cursor-pointer">A+</button>
+        <button type="button" onclick="adjustGlobalFont(-1)" title="Decrease Font" class="px-2 py-1 rounded-full border border-warmborder bg-paper font-bold cursor-pointer">A-</button>
+        <button type="button" id="lowBwBtn" onclick="toggleLowBandwidth()" class="px-2.5 py-1 rounded-full border border-warmborder bg-paper font-semibold text-slate-600 cursor-pointer">Lite Mode: Off</button>
+        <span id="roleBadge" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">Student (Open)</span>
+        <button type="button" id="staffAuthBtn" onclick="openStaffLogin()" class="px-3 py-1 rounded-full bg-tealbrand text-white font-semibold cursor-pointer">Staff Login</button>
+        <button type="button" id="staffLogoutBtn" onclick="logoutStaff()" class="hidden px-3 py-1 rounded-full border border-slate-300 text-slate-700 font-semibold cursor-pointer">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-8">
+
+    <!-- ===================================== -->
+    <!-- 1. HOME VIEW                          -->
+    <!-- ===================================== -->
+    <section id="view-home" class="page-view space-y-6">
+      <div class="hero-banner text-white rounded-3xl p-6 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+        <div class="space-y-3 max-w-2xl">
+          <span class="inline-block px-3 py-1 rounded-full bg-white/15 text-amber-200 text-[11px] font-bold uppercase tracking-widest">Open Access for Students · Bilingual EN / ಕನ್ನಡ</span>
+          <h1 class="font-editorial text-3xl sm:text-5xl font-bold leading-tight">Learn Faster with Notes, Voice &amp; SSLC PYQ Intelligence</h1>
+          <p class="text-sm sm:text-base text-emerald-100">Free Class 1–10 study library, Read-Aloud narration, Vidya AI doubt solver, quizzes, flashcards, and 2019–2025 repeated question analysis.</p>
+          <div class="flex flex-wrap gap-3 pt-2">
+            <button type="button" onclick="navigateTo('library')" class="px-5 py-2.5 rounded-full bg-saffron hover:bg-saffron-light text-white text-sm font-semibold cursor-pointer">Browse Library</button>
+            <button type="button" onclick="navigateTo('ai')" class="px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-sm font-semibold cursor-pointer">Ask Vidya AI</button>
+          </div>
+        </div>
+        <!-- Mini Streak & XP Radar -->
+        <div class="w-full lg:w-72 rounded-2xl bg-white/10 border border-white/20 p-5 space-y-3 text-xs">
+          <div class="flex justify-between font-bold text-amber-200"><span>Daily Learning Radar</span><span>🔥 <span id="radarStreak">3</span>d</span></div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="p-2 rounded-xl bg-white/10"><div class="text-lg font-bold" id="radarXp">35</div><div class="text-[10px] text-emerald-100">XP</div></div>
+            <div class="p-2 rounded-xl bg-white/10"><div class="text-lg font-bold" id="radarRead">2</div><div class="text-[10px] text-emerald-100">Read</div></div>
+            <div class="p-2 rounded-xl bg-white/10"><div class="text-lg font-bold" id="radarQuiz">1</div><div class="text-[10px] text-emerald-100">Quizzes</div></div>
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] mb-1"><span>Next Badge Progress</span><span id="xpProgressText">35 / 100 XP</span></div>
+            <div class="w-full h-2 rounded-full bg-white/20 overflow-hidden"><div id="xpProgressBar" class="h-full bg-amber-400" style="width:35%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Stats Row -->
+      <div class="grid grid-cols-3 gap-4">
+        <div class="editorial-card rounded-2xl p-4 text-center"><div class="text-2xl font-bold text-tealbrand" id="statResources">6</div><div class="text-xs text-slate-500">Study Resources</div></div>
+        <div class="editorial-card rounded-2xl p-4 text-center"><div class="text-2xl font-bold text-saffron" id="statSaved">1</div><div class="text-xs text-slate-500">Saved Bookmarks</div></div>
+        <div class="editorial-card rounded-2xl p-4 text-center"><div class="text-2xl font-bold text-tealbrand" id="statForum">2</div><div class="text-xs text-slate-500">Forum Doubts</div></div>
+      </div>
+
+      <!-- Featured Resources -->
+      <div class="editorial-card rounded-3xl p-6 sm:p-8 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-widest text-saffron">Teacher Curated</span>
+            <h2 class="text-2xl font-bold text-tealbrand mt-0.5" id="homeFeaturedHeading">Featured Chapters to Read &amp; Listen</h2>
+          </div>
+          <button type="button" onclick="navigateTo('library')" class="text-xs font-semibold text-tealbrand hover:underline cursor-pointer">Open Full Library →</button>
+        </div>
+        <div id="homeFeaturedGrid" class="grid md:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- Mentor Highlight Shortcut -->
+      <div class="editorial-card rounded-3xl p-6 sm:p-8 bg-gradient-to-r from-tealbrand-soft via-white to-saffron-soft/60 border-tealbrand/20">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="space-y-1 max-w-2xl">
+            <span class="text-[11px] font-bold uppercase tracking-widest text-saffron">New · Exam Intelligence</span>
+            <h3 class="text-2xl font-bold text-tealbrand">PYQ Vault &amp; Most Repeated Questions (2019–2025)</h3>
+            <p class="text-sm text-slate-600">Inspect real SSLC / Class 10 &amp; 9 past papers, view step-by-step answer keys, and prioritize chapters with the highest repetition frequency.</p>
+          </div>
+          <div class="flex flex-wrap gap-2.5">
+            <button type="button" onclick="navigateTo('pyq')" class="px-5 py-2.5 rounded-full bg-tealbrand hover:bg-tealbrand-light text-white text-sm font-semibold cursor-pointer">Open PYQ Vault</button>
+            <button type="button" onclick="navigateTo('analysis')" class="px-5 py-2.5 rounded-full bg-saffron hover:bg-saffron-light text-white text-sm font-semibold cursor-pointer">View Repeated Qs</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================== -->
+    <!-- 2. DIGITAL LIBRARY VIEW               -->
+    <!-- ===================================== -->
+    <section id="view-library" class="page-view hidden space-y-6">
+      <div class="flex flex-wrap items-end justify-between gap-4 border-b border-warmborder pb-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-saffron">Open Digital Library</span>
+          <h2 class="text-3xl font-bold text-tealbrand mt-0.5">Study Notes &amp; Chapters (Classes 1–10)</h2>
+          <p class="text-sm text-slate-500">Filter by class, resource type, or search in English &amp; Kannada. Tap Read Aloud on any card.</p>
+        </div>
+        <div class="px-3.5 py-1.5 rounded-full bg-tealbrand-soft text-tealbrand text-xs font-bold">
+          Showing <span id="libraryCount">0</span> resources
+        </div>
+      </div>
+
+      <div class="editorial-card rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <input id="searchInput" type="text" oninput="renderLibrary()" placeholder="Search title or subject..." class="px-3.5 py-2 rounded-xl border border-warmborder bg-paper text-sm" />
+        <select id="filterClass" onchange="renderLibrary()" class="px-3 py-2 rounded-xl border border-warmborder bg-paper text-sm">
+          <option value="">All Classes</option>
+          <option value="10">Class 10 (SSLC)</option>
+          <option value="9">Class 9</option>
+          <option value="8">Class 8</option>
+        </select>
+        <select id="filterType" onchange="renderLibrary()" class="px-3 py-2 rounded-xl border border-warmborder bg-paper text-sm">
+          <option value="">All Types</option>
+          <option>Revision Notes</option>
+          <option>Formula Sheet</option>
+          <option>Textbook Summary</option>
+          <option>Question Bank</option>
+          <option>Story/Reading</option>
+        </select>
+        <button type="button" id="savedOnlyBtn" onclick="toggleSavedOnly()" class="px-3 py-2 rounded-xl border border-warmborder bg-paper hover:bg-saffron-soft text-sm font-semibold text-tealbrand cursor-pointer">Show Saved Only</button>
+      </div>
+
+      <!-- Resource Grid -->
+      <div id="libraryGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- ===================================== -->
+    <!-- 2B. PREVIOUS YEARS' QUESTION PAPERS   -->
+    <!-- ===================================== -->
+    <section id="view-pyq" class="page-view hidden space-y-6">
+      <div class="flex flex-wrap items-end justify-between gap-4 border-b border-warmborder pb-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-saffron">Board Exam Archive</span>
+          <h2 class="text-3xl font-bold text-tealbrand mt-0.5" id="pyqHeading">Previous Years' Question Papers (PYQ) Vault</h2>
+          <p class="text-sm text-slate-500">Class 8, 9 &amp; 10 (SSLC) bilingual papers (2019–2025) with structured sections, answer keys &amp; print export.</p>
+        </div>
+        <div class="px-3.5 py-1.5 rounded-full bg-saffron-soft text-amber-900 text-xs font-bold">
+          Showing <span id="pyqCount">0</span> papers
+        </div>
+      </div>
+
+      <!-- PYQ Filters -->
+      <div class="editorial-card rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <select id="pyqFilterClass" onchange="renderPyqVault()" class="px-3 py-2 rounded-xl border border-warmborder bg-paper text-sm">
+          <option value="">All Classes (8, 9, 10)</option>
+          <option value="10">Class 10 (SSLC)</option>
+          <option value="9">Class 9</option>
+          <option value="8">Class 8</option>
+        </select>
+        <select id="pyqFilterSubject" onchange="renderPyqVault()" class="px-3 py-2 rounded-xl border border-warmborder bg-paper text-sm">
+          <option value="">All Subjects</option>
+          <option>Mathematics</option>
+          <option>Science</option>
+          <option>Social Science</option>
+          <option>English</option>
+          <option>Kannada</option>
+        </select>
+        <select id="pyqFilterYear" onchange="renderPyqVault()" class="px-3 py-2 rounded-xl border border-warmborder bg-paper text-sm">
+          <option value="">All Years (2019–2025)</option>
+          <option>2025</option><option>2024</option><option>2023</option>
+          <option>2022</option><option>2021</option><option>2020</option><option>2019</option>
+        </select>
+        <select id="pyqFilterType" onchange="renderPyqVault()" class="px-3 py-2 rounded-xl border border-warmborder bg-paper text-sm">
+          <option value="">All Paper Types</option>
+          <option>Main Exam</option>
+          <option>Preparatory</option>
+          <option>Model Paper</option>
+        </select>
+      </div>
+
+      <div id="pyqGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- ===================================== -->
+    <!-- 2C. MOST REPEATED QUESTIONS ANALYSIS  -->
+    <!-- ===================================== -->
+    <section id="view-analysis" class="page-view hidden space-y-6">
+      <div class="flex flex-wrap items-end justify-between gap-4 border-b border-warmborder pb-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-saffron">Mentor Highlight · Data Insights</span>
+          <h2 class="text-3xl font-bold text-tealbrand mt-0.5" id="analysisHeading">Most Repeated Questions Analysis (2019–2025)</h2>
+          <p class="text-sm text-slate-500">Chapter-wise weightage, repetition frequency across SSLC / Class 10 &amp; 9 exams, and model answers with voice narration.</p>
+        </div>
+        <select id="analysisSubjectFilter" onchange="renderRepeatedAnalysis()" class="px-3.5 py-2 rounded-xl border border-warmborder bg-white text-sm font-semibold text-tealbrand">
+          <option value="">All Subjects</option>
+          <option>Mathematics</option>
+          <option>Science</option>
+          <option>Social Science</option>
+          <option>English</option>
+          <option>Kannada</option>
+        </select>
+      </div>
+
+      <!-- Smart Revision Priority Callout -->
+      <div class="hero-banner text-white rounded-3xl p-6 sm:p-7 space-y-3">
+        <div class="text-xs font-bold uppercase tracking-widest text-amber-200">Smart Revision Priority — Top 5 Guaranteed-Concept Areas</div>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+          <div class="rounded-2xl bg-white/10 border border-white/15 p-3">
+            <div class="font-bold text-amber-300">1. Science</div>
+            <div class="mt-1 text-emerald-50">Electricity &amp; Ohm's Law (5x asked)</div>
+          </div>
+          <div class="rounded-2xl bg-white/10 border border-white/15 p-3">
+            <div class="font-bold text-amber-300">2. Maths</div>
+            <div class="mt-1 text-emerald-50">Quadratic Equations &amp; AP (5x asked)</div>
+          </div>
+          <div class="rounded-2xl bg-white/10 border border-white/15 p-3">
+            <div class="font-bold text-amber-300">3. Social Science</div>
+            <div class="mt-1 text-emerald-50">1857 Revolt &amp; Constitution (4x asked)</div>
+          </div>
+          <div class="rounded-2xl bg-white/10 border border-white/15 p-3">
+            <div class="font-bold text-amber-300">4. Science</div>
+            <div class="mt-1 text-emerald-50">Life Processes &amp; Heart Diagram (4x)</div>
+          </div>
+          <div class="rounded-2xl bg-white/10 border border-white/15 p-3">
+            <div class="font-bold text-amber-300">5. English / KN</div>
+            <div class="mt-1 text-emerald-50">Formal Letter &amp; Grammar (5x asked)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid lg:grid-cols-2 gap-6">
+        <div class="editorial-card rounded-3xl p-5 sm:p-6">
+          <h3 class="text-lg font-bold text-tealbrand mb-1">Chapter-Wise Exam Weightage (Avg. Marks)</h3>
+          <p class="text-xs text-slate-500 mb-4">Based on 2019–2025 KSEAB / SSLC &amp; Class 9 trends</p>
+          <div class="relative h-64"><canvas id="weightageChart"></canvas></div>
+        </div>
+        <div class="editorial-card rounded-3xl p-5 sm:p-6">
+          <h3 class="text-lg font-bold text-tealbrand mb-1">Repetition Frequency by Subject</h3>
+          <p class="text-xs text-slate-500 mb-4">Share of high-yield questions asked 3+ times</p>
+          <div class="relative h-64 flex items-center justify-center"><canvas id="repetitionChart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- High-Yield Questions Table -->
+      <div class="editorial-card rounded-3xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-warmborder flex flex-wrap items-center justify-between gap-2 bg-ivory/50">
+          <h3 class="text-lg font-bold text-tealbrand">High-Yield / Most Repeated Questions</h3>
+          <span class="text-xs font-semibold text-slate-500">Click "Show Answer" or "Read Aloud" on any row</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-paper text-xs uppercase tracking-wider text-slate-500 border-b border-warmborder">
+              <tr>
+                <th class="px-5 py-3">Tag &amp; Subject</th>
+                <th class="px-5 py-3">Question (EN / ಕನ್ನಡ)</th>
+                <th class="px-5 py-3">Marks</th>
+                <th class="px-5 py-3">Years</th>
+                <th class="px-5 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="repeatedTableBody" class="divide-y divide-warmborder"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================== -->
+    <!-- 3. VIDYA AI STUDY COMPANION VIEW      -->
+    <!-- ===================================== -->
+    <section id="view-ai" class="page-view hidden space-y-5">
+      <div class="border-b border-warmborder pb-4">
+        <span class="text-xs font-bold uppercase tracking-widest text-saffron">Voice-Enabled Tutor</span>
+        <h2 class="text-3xl font-bold text-tealbrand mt-0.5">Vidya AI Study Companion</h2>
+        <p class="text-sm text-slate-500">Type a question or tap the Mic button to ask doubts in English or Kannada.</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="sendQuickPrompt('Explain Photosynthesis in simple Kannada')" class="px-3.5 py-1.5 rounded-full bg-saffron-soft hover:bg-saffron hover:text-white text-amber-900 text-xs font-semibold cursor-pointer">Explain in Kannada</button>
+        <button type="button" onclick="sendQuickPrompt('Give SSLC Exam Tip for Science and Maths')" class="px-3.5 py-1.5 rounded-full bg-tealbrand-soft hover:bg-tealbrand hover:text-white text-tealbrand text-xs font-semibold cursor-pointer">Give SSLC Exam Tip</button>
+        <button type="button" onclick="sendQuickPrompt('Most Repeated Questions in Science')" class="px-3.5 py-1.5 rounded-full bg-saffron-soft hover:bg-saffron hover:text-white text-amber-900 text-xs font-semibold cursor-pointer">Most Repeated Questions</button>
+        <button type="button" onclick="sendQuickPrompt('Quiz me with 3 MCQs on Electricity')" class="px-3.5 py-1.5 rounded-full bg-tealbrand-soft hover:bg-tealbrand hover:text-white text-tealbrand text-xs font-semibold cursor-pointer">Quiz Me</button>
+        <button type="button" onclick="summarizeActiveChapter()" class="px-3.5 py-1.5 rounded-full bg-emerald-100 hover:bg-emerald-700 hover:text-white text-emerald-900 text-xs font-semibold cursor-pointer">Summarize Open Chapter</button>
+      </div>
+      <div class="editorial-card rounded-3xl p-4 sm:p-5 flex flex-col gap-3">
+        <div id="aiChatMessages" class="space-y-3 max-h-80 overflow-y-auto pr-1"></div>
+        <form onsubmit="handleAiSubmit(event)" class="flex items-center gap-2 pt-2 border-t border-warmborder">
+          <button type="button" id="aiMicBtn" onclick="startVoiceQuestion()" title="Speak Question" class="px-3 py-2 rounded-full bg-saffron-soft text-amber-900 text-xs font-bold cursor-pointer">🎤 Mic</button>
+          <input id="aiPromptInput" type="text" placeholder="Ask about Ohm's law, SSLC tips, AP formulas..." class="flex-1 px-4 py-2 rounded-full border border-warmborder bg-paper text-sm" />
+          <button type="submit" class="px-5 py-2 rounded-full bg-tealbrand hover:bg-tealbrand-light text-white text-xs font-semibold cursor-pointer">Send</button>
+          <button type="button" onclick="clearAiChat()" class="px-3 py-2 rounded-full border border-warmborder text-xs font-semibold cursor-pointer">Clear</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===================================== -->
+    <!-- 4. SMART AUDIO REVISION MODE          -->
+    <!-- ===================================== -->
+    <section id="view-audio" class="page-view hidden space-y-6">
+      <div class="border-b border-warmborder pb-4">
+        <span class="text-xs font-bold uppercase tracking-widest text-saffron">Listen &amp; Revise</span>
+        <h2 class="text-3xl font-bold text-tealbrand mt-0.5">60-Second Audio Revision Capsules</h2>
+        <p class="text-sm text-slate-500">Tap any chapter summary below to hear a spoken quick revision.</p>
+      </div>
+      <div class="hero-banner text-white rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <span id="capsuleWave" class="hidden px-2.5 py-1 rounded-full bg-amber-400 text-slate-900 text-[11px] font-bold">Playing</span>
+          <div>
+            <div class="text-[11px] uppercase tracking-widest text-amber-200 font-bold">Now Playing</div>
+            <div id="capsuleNowTitle" class="text-lg font-bold">Select a capsule below</div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="stopSpeech(); document.getElementById('capsuleWave').classList.add('hidden');" class="px-4 py-2 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-semibold cursor-pointer">Stop Audio</button>
+        </div>
+      </div>
+      <div id="audioCapsulesGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- ===================================== -->
+    <!-- 5. PRACTICE QUIZZES & FLASHCARDS      -->
+    <!-- ===================================== -->
+    <section id="view-practice" class="page-view hidden space-y-6">
+      <div class="border-b border-warmborder pb-4">
+        <span class="text-xs font-bold uppercase tracking-widest text-saffron">Active Recall</span>
+        <h2 class="text-3xl font-bold text-tealbrand mt-0.5">Practice Quizzes &amp; 3D Flashcards</h2>
+        <p class="text-sm text-slate-500">Test yourself on SSLC / Class 10 concepts and flip cards to memorize formulas and definitions.</p>
+      </div>
+      <div class="grid lg:grid-cols-2 gap-6">
+        <div class="editorial-card rounded-3xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xl font-bold text-tealbrand">Quick Concept Quiz</h3>
+            <span id="quizScoreBadge" class="px-3 py-1 rounded-full bg-tealbrand-soft text-tealbrand text-xs font-bold">Score: 0</span>
+          </div>
+          <div id="quizContainer" class="space-y-4"></div>
+        </div>
+        <div class="editorial-card rounded-3xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xl font-bold text-tealbrand">3D Flip Flashcards</h3>
+            <span id="fcCounter" class="text-xs font-semibold text-slate-500">1 / 4</span>
+          </div>
+          <div class="fc-scene">
+            <div id="flashcardEl" class="fc-card" onclick="this.classList.toggle('is-flipped')">
+              <div class="fc-face bg-tealbrand text-white shadow-md">
+                <span class="text-[11px] uppercase tracking-widest text-amber-200 font-bold">Question (Tap to Flip)</span>
+                <div id="fcFront" class="font-editorial text-xl font-bold text-center"></div>
+                <span class="text-[11px] text-emerald-100/80 text-center">Click card to reveal answer</span>
+              </div>
+              <div class="fc-face fc-back bg-saffron text-white shadow-md">
+                <span class="text-[11px] uppercase tracking-widest text-amber-100 font-bold">Answer</span>
+                <div id="fcBack" class="text-base font-semibold text-center leading-relaxed"></div>
+                <span class="text-[11px] text-amber-100/80 text-center">Tap to flip back</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex justify-between">
+            <button type="button" onclick="prevFlashcard()" class="px-4 py-2 rounded-full border border-warmborder bg-paper hover:bg-ivory text-xs font-semibold cursor-pointer">← Previous</button>
+            <button type="button" onclick="nextFlashcard()" class="px-4 py-2 rounded-full bg-tealbrand hover:bg-tealbrand-light text-white text-xs font-semibold cursor-pointer">Next Card →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================== -->
+    <!-- 6. KNOWLEDGE SHARING FORUM            -->
+    <!-- ===================================== -->
+    <section id="view-forum" class="page-view hidden space-y-6">
+      <div class="border-b border-warmborder pb-4">
+        <span class="text-xs font-bold uppercase tracking-widest text-saffron">Collaborative Learning</span>
+        <h2 class="text-3xl font-bold text-tealbrand mt-0.5">Knowledge Sharing Forum &amp; Notes Submission</h2>
+        <p class="text-sm text-slate-500">Ask teachers doubts or submit student notes for staff review and publishing.</p>
+      </div>
+      <div class="grid lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 space-y-4">
+          <div class="editorial-card rounded-3xl p-5 space-y-3">
+            <h3 class="text-lg font-bold text-tealbrand">Ask a Teacher / Post a Doubt</h3>
+            <form onsubmit="submitDoubt(event)" class="space-y-3">
+              <div class="grid sm:grid-cols-2 gap-3">
+                <input id="doubtAuthor" type="text" required placeholder="Your Name (e.g., Kavya, 10A)" class="px-3.5 py-2 rounded-xl border border-warmborder bg-paper text-sm" />
+                <select id="doubtSubject" class="px-3.5 py-2 rounded-xl border border-warmborder bg-paper text-sm">
+                  <option>Science</option><option>Mathematics</option><option>Social Science</option><option>English</option><option>Kannada</option>
+                </select>
+              </div>
+              <textarea id="doubtText" rows="2" required placeholder="Type your doubt or study tip..." class="w-full px-3.5 py-2 rounded-xl border border-warmborder bg-paper text-sm"></textarea>
+              <button type="submit" class="px-5 py-2 rounded-full bg-tealbrand hover:bg-tealbrand-light text-white text-sm font-semibold cursor-pointer">Post Doubt</button>
+            </form>
+          </div>
+          <div id="forumList" class="space-y-3"></div>
+        </div>
+        <div class="space-y-4">
+          <div class="editorial-card rounded-3xl p-5 space-y-3">
+            <h3 class="text-lg font-bold text-tealbrand">Share Study Material</h3>
+            <p class="text-xs text-slate-500">Submitted notes enter the Staff Approval Queue before going live in the Library.</p>
+            <form onsubmit="submitPendingNote(event)" class="space-y-2.5 text-sm">
+              <input id="subTitle" type="text" required placeholder="Note Title" class="w-full px-3 py-2 rounded-xl border border-warmborder bg-paper" />
+              <select id="subSubject" class="w-full px-3 py-2 rounded-xl border border-warmborder bg-paper">
+                <option>Mathematics</option><option>Science</option><option>Social Science</option><option>English</option><option>Kannada</option>
+              </select>
+              <input id="subClass" type="number" min="1" max="10" value="10" class="w-full px-3 py-2 rounded-xl border border-warmborder bg-paper" />
+              <textarea id="subContent" rows="3" required placeholder="Short summary or key points..." class="w-full px-3 py-2 rounded-xl border border-warmborder bg-paper"></textarea>
+              <button type="submit" class="w-full py-2 rounded-full bg-saffron hover:bg-saffron-light text-white font-semibold cursor-pointer">Submit for Approval</button>
+            </form>
+          </div>
+          <div class="editorial-card rounded-3xl p-5 space-y-2">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-saffron">School Announcements</h3>
+            <ul class="text-xs text-slate-600 space-y-2">
+              <li class="p-2.5 rounded-xl bg-tealbrand-soft/60"><b>SSLC Model Paper 2025</b> is now live in the PYQ Vault with full answer keys.</li>
+              <li class="p-2.5 rounded-xl bg-saffron-soft/60"><b>Top Contributor Badge:</b> Submit 2 verified notes to earn the Peer Mentor badge.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================== -->
+    <!-- 7. ROLE-BASED STAFF PORTAL            -->
+    <!-- ===================================== -->
+    <section id="view-staff" class="page-view hidden space-y-6">
+      <div class="flex flex-wrap items-end justify-between gap-4 border-b border-warmborder pb-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-saffron">Authenticated Staff Workspace</span>
+          <h2 class="text-3xl font-bold text-tealbrand mt-0.5">Staff Management Portal</h2>
+          <p class="text-sm text-slate-500">Add library resources, publish PYQs, approve pending submissions, and export CSV reports.</p>
+        </div>
+        <button type="button" onclick="exportCatalogCsv()" class="px-4 py-2 rounded-full bg-tealbrand hover:bg-tealbrand-light text-white text-xs font-semibold cursor-pointer">
+          Export Catalog + PYQ (CSV)
+        </button>
+      </div>
+
+      <div class="grid lg:grid-cols-2 gap-6">
+        <!-- Add PYQ Entry -->
+        <div class="editorial-card rounded-3xl p-6 space-y-3">
+          <h3 class="text-lg font-bold text-tealbrand">Add New PYQ Entry</h3>
+          <form onsubmit="addStaffPyq(event)" class="space-y-3 text-sm">
+            <div class="grid grid-cols-2 gap-3">
+              <select id="stPyqClass" class="px-3 py-2 rounded-xl border border-warmborder bg-paper">
+                <option value="10">Class 10 (SSLC)</option><option value="9">Class 9</option><option value="8">Class 8</option>
+              </select>
+              <select id="stPyqSubject" class="px-3 py-2 rounded-xl border border-warmborder bg-paper">
+                <option>Mathematics</option><option>Science</option><option>Social Science</option><option>English</option><option>Kannada</option>
+              </select>
+              <input id="stPyqYear" type="number" min="2015" max="2026" value="2025" class="px-3 py-2 rounded-xl border border-warmborder bg-paper" />
+              <select id="stPyqType" class="px-3 py-2 rounded-xl border border-warmborder bg-paper">
+                <option>Main Exam</option><option>Preparatory</option><option>Model Paper</option>
+              </select>
+            </div>
+            <input id="stPyqTitle" type="text" required placeholder="Paper Title (e.g., SSLC Science Supplementary 2025)" class="w-full px-3 py-2 rounded-xl border border-warmborder bg-paper" />
+            <button type="submit" class="px-5 py-2 rounded-full bg-tealbrand hover:bg-tealbrand-light text-white font-semibold cursor-pointer">Publish PYQ Paper</button>
+          </form>
+        </div>
+
+        <!-- Pending Approvals Queue -->
+        <div class="editorial-card rounded-3xl p-6 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-bold text-tealbrand">Pending Student Submissions</h3>
+            <span id="pendingCount" class="px-2.5 py-0.5 rounded-full bg-saffron-soft text-amber-900 text-xs font-bold">0</span>
+          </div>
+          <div id="pendingQueueList" class="space-y-2.5 text-sm"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER WITH CREATOR NAME & MENTOR TECHNICAL STRIP -->
+  <footer class="border-t border-warmborder bg-white/80 mt-10 py-6 px-4 no-print">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <div>
+        <strong class="text-tealbrand">VidyaSetu</strong> · By <strong class="text-slate-800">Shravhya Priya</strong> · Digital Library &amp; Voice-Enabled Knowledge Sharing Platform for Karnataka Govt. Schools
+      </div>
+      <div class="px-3 py-1.5 rounded-full bg-paper border border-warmborder text-[11px] font-medium text-slate-600">
+        Prototype: Single-File Architecture · Client-Side localStorage · Web Speech API · Chart.js · Bilingual EN/KN
+      </div>
+    </div>
+  </footer>
+
+  <!-- PYQ PREVIEW MODAL -->
+  <div id="pyqModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="book-sheet rounded-3xl max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-warmborder flex flex-wrap items-center justify-between gap-2 bg-ivory/60">
+        <div>
+          <span id="pyqModalMeta" class="text-[11px] font-bold uppercase tracking-widest text-saffron"></span>
+          <h3 id="pyqModalTitle" class="text-xl font-bold text-tealbrand"></h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="togglePyqAnswerKey()" id="pyqAnswerToggleBtn" class="px-3.5 py-1.5 rounded-full bg-saffron hover:bg-saffron-light text-white text-xs font-semibold cursor-pointer">
+            Show Answer Key
+          </button>
+          <button type="button" onclick="downloadActivePyq()" class="px-3.5 py-1.5 rounded-full bg-tealbrand hover:bg-tealbrand-light text-white text-xs font-semibold cursor-pointer">
+            Download .txt
+          </button>
+          <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-full border border-warmborder bg-white text-xs font-semibold cursor-pointer">
+            Print
+          </button>
+          <button type="button" onclick="closePyqModal()" class="w-8 h-8 rounded-full bg-white border border-warmborder font-bold text-slate-600 hover:bg-rose-50 cursor-pointer">&times;</button>
+        </div>
+      </div>
+      <div id="pyqModalBody" class="p-6 overflow-y-auto space-y-5 text-sm leading-relaxed"></div>
+    </div>
+  </div>
+
+  <!-- STAFF LOGIN MODAL -->
+  <div id="staffLoginModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="editorial-card rounded-3xl max-w-sm w-full p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-xl font-bold text-tealbrand">Staff Portal Login</h3>
+          <p class="text-xs text-slate-500">Students have open access without signing in.</p>
+        </div>
+        <button type="button" onclick="closeStaffLogin()" class="text-xl font-bold text-slate-400 hover:text-slate-700 cursor-pointer">&times;</button>
+      </div>
+      <form onsubmit="handleStaffLogin(event)" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Staff ID</label>
+          <input id="staffIdInput" type="text" required placeholder="teacher01 / librarian01 / admin01" class="w-full px-3.5 py-2 rounded-xl border border-warmborder bg-paper" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+          <input id="staffPassInput" type="password" required placeholder="Enter password" class="w-full px-3.5 py-2 rounded-xl border border-warmborder bg-paper" />
+        </div>
+        <p id="staffLoginError" class="hidden text-xs text-rose-600 font-semibold">Invalid ID or password.</p>
+        <button type="submit" class="w-full py-2.5 rounded-full bg-tealbrand hover:bg-tealbrand-light text-white font-semibold cursor-pointer">Sign In</button>
+      </form>
+      <div class="pt-3 border-t border-warmborder text-[11px] text-slate-500 space-y-0.5">
+        <div class="font-bold text-slate-700">Demo Credentials:</div>
+        <div>Teacher: <code>teacher01</code> / <code>teach123</code></div>
+        <div>Librarian: <code>librarian01</code> / <code>lib123</code></div>
+        <div>Administrator: <code>admin01</code> / <code>admin123</code></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================== -->
+  <!-- COMPLETE JAVASCRIPT ENGINE            -->
+  <!-- ===================================== -->
+  <script>
+    const STORAGE_KEY = 'vidyasetu_ultimate_v2';
+    const STAFF_ACCOUNTS = {
+      teacher01: { pass: 'teach123', role: 'Teacher' },
+      librarian01: { pass: 'lib123', role: 'Librarian' },
+      admin01: { pass: 'admin123', role: 'Administrator' }
+    };
+
+    const DEFAULT_STATE = {
+      lang: 'en',
+      lowBw: false,
+      fontScale: 0,
+      xp: 35,
+      streak: 3,
+      chaptersRead: 2,
+      quizzesSolved: 1,
+      savedIds: ['res1'],
+      staffSession: null,
+      resources: [
+        { id: 'res1', classNum: '10', subject: 'Science', type: 'Revision Notes', title: 'Electricity & Ohm\'s Law', titleKn: 'ವಿದ್ಯುತ್ ಮತ್ತು ಓಮ್ ನಿಯಮ', summary: 'V = IR, series & parallel resistors, Joule heating effect, and solved SSLC numericals.' },
+        { id: 'res2', classNum: '10', subject: 'Mathematics', type: 'Formula Sheet', title: 'Quadratic Equations & AP', titleKn: 'ವರ್ಗ ಸಮೀಕರಣಗಳು ಮತ್ತು ಸಮಾಂತರ ಶ್ರೇಢಿಗಳು', summary: 'Discriminant nature of roots, quadratic formula, nth term and sum of first n terms.' },
+        { id: 'res3', classNum: '10', subject: 'Social Science', type: 'Textbook Summary', title: 'First War of Indian Independence (1857)', titleKn: 'ಭಾರತದ ಪ್ರಥಮ ಸ್ವಾತಂತ್ರ್ಯ ಸಂಗ್ರಾಮ (1857)', summary: 'Political, economic, and immediate causes, leaders of the revolt, and outcomes.' },
+        { id: 'res4', classNum: '9', subject: 'Science', type: 'Revision Notes', title: 'Newton\'s Laws of Motion', titleKn: 'ನ್ಯೂಟನ್ ಚಲನೆಯ ನಿಯಮಗಳು', summary: 'Inertia, F = ma, action-reaction pairs, and conservation of momentum.' },
+        { id: 'res5', classNum: '10', subject: 'English', type: 'Question Bank', title: 'Formal Letter & Grammar Guide', titleKn: 'ಔಪಚಾರಿಕ ಪತ್ರ ಮತ್ತು ವ್ಯಾಕರಣ ಮಾರ್ಗದರ್ಶಿ', summary: 'SSLC letter format, active/passive voice, reported speech, and question tags.' },
+        { id: 'res6', classNum: '8', subject: 'Kannada', type: 'Story/Reading', title: 'ಕನ್ನಡ ವ್ಯಾಕರಣ: ಸಂಧಿ ಮತ್ತು ಸಮಾಸ', titleKn: 'ಕನ್ನಡ ವ್ಯಾಕರಣ: ಸಂಧಿ ಮತ್ತು ಸಮಾಸ', summary: 'Clear examples of Lopa, Agama, Adesha sandhis and Tatpurusha samasa.' }
+      ],
+      pyqs: [
+        {
+          id: 'pyq1', classNum: '10', subject: 'Science', year: '2025', type: 'Main Exam', marks: 80, duration: '3 Hrs 15 Min',
+          title: 'SSLC Science Main Examination 2025',
+          sections: [
+            { heading: 'Part A — 1 Mark Questions', items: [
+              { q: 'State the SI unit of electric power.', a: 'Watt (W).' },
+              { q: 'Name the functional unit of the kidney.', a: 'Nephron.' }
+            ]},
+            { heading: 'Part B — 2 Mark Questions', items: [
+              { q: 'State Ohm\'s Law and write its mathematical formula.', a: 'At constant temperature, current (I) is directly proportional to potential difference (V). V = I × R.' }
+            ]},
+            { heading: 'Part C — 3 & 4 Mark Questions', items: [
+              { q: 'Explain the working of a human heart with double circulation.', a: 'Deoxygenated blood enters right atrium → right ventricle → lungs; oxygenated blood returns to left atrium → left ventricle → body.' }
+            ]}
+          ]
+        },
+        {
+          id: 'pyq2', classNum: '10', subject: 'Mathematics', year: '2024', type: 'Main Exam', marks: 80, duration: '3 Hrs 15 Min',
+          title: 'SSLC Mathematics Main Examination 2024',
+          sections: [
+            { heading: 'Part A — 1 Mark Questions', items: [
+              { q: 'Write the formula to find the nth term of an Arithmetic Progression.', a: 'a_n = a + (n - 1)d' }
+            ]},
+            { heading: 'Part B — 2 & 3 Mark Questions', items: [
+              { q: 'Solve x² - 5x + 6 = 0 using the quadratic formula.', a: 'a=1, b=-5, c=6 → x = (5 ± √(25-24))/2 → x = 3 or x = 2.' }
+            ]}
+          ]
+        },
+        {
+          id: 'pyq3', classNum: '10', subject: 'Social Science', year: '2025', type: 'Model Paper', marks: 80, duration: '3 Hrs',
+          title: 'SSLC Social Science KSEAB Model Paper 2025',
+          sections: [
+            { heading: 'Part A — 1 & 2 Mark Questions', items: [
+              { q: 'Who was the first Governor-General of independent India?', a: 'Lord Mountbatten.' }
+            ]},
+            { heading: 'Part B — 3 & 4 Mark Questions', items: [
+              { q: 'List the major causes for the failure of the 1857 revolt.', a: 'Lack of unified leadership, limited spread, superior British arms, and lack of public support in some regions.' }
+            ]}
+          ]
+        },
+        {
+          id: 'pyq4', classNum: '9', subject: 'Science', year: '2024', type: 'Preparatory', marks: 80, duration: '3 Hrs',
+          title: 'Class 9 Science Preparatory Paper 2024',
+          sections: [
+            { heading: 'Part A — 1 & 2 Mark Questions', items: [
+              { q: 'State Newton\'s First Law of Motion.', a: 'An object remains at rest or uniform motion unless acted upon by an external unbalanced force.' }
+            ]}
+          ]
+        },
+        {
+          id: 'pyq5', classNum: '10', subject: 'English', year: '2023', type: 'Main Exam', marks: 80, duration: '3 Hrs',
+          title: 'SSLC Second Language English 2023',
+          sections: [
+            { heading: 'Grammar & Writing', items: [
+              { q: 'Write a formal letter to the Municipal Commissioner requesting street lights.', a: 'Include Sender Address, Date, Receiver Address, Salutation, Body, Subscription, and Signature.' }
+            ]}
+          ]
+        },
+        {
+          id: 'pyq6', classNum: '8', subject: 'Kannada', year: '2023', type: 'Model Paper', marks: 50, duration: '2 Hrs',
+          title: 'Class 8 Kannada Model Paper 2023',
+          sections: [
+            { heading: 'ವ್ಯಾಕರಣ ವಿಭಾಗ', items: [
+              { q: 'ಲೋಪ ಸಂಧಿಗೆ ಎರಡು ಉದಾಹರಣೆಗಳನ್ನು ಬರೆಯಿರಿ.', a: 'ಮಾತು + ಇಲ್ಲ = ಮಾತಿಲ್ಲ, ನಾನು + ಅಲ್ಲ = ನಾನಲ್ಲ.' }
+            ]}
+          ]
+        }
+      ],
+      repeatedQs: [
+        { id: 'rq1', subject: 'Science', tag: 'Asked 5x', marks: 3, years: '2019, 2021, 2022, 2024, 2025', qEn: 'State Ohm\'s Law. Derive the formula for equivalent resistance in parallel combination.', qKn: 'ಓಮ್ ನಿಯಮವನ್ನು ತಿಳಿಸಿ. ಸಮಾನಾಂತರ ಜೋಡಣೆಯಲ್ಲಿ ಸಮಾನ ರೋಧದ ಸೂತ್ರವನ್ನು ನಿರೂಪಿಸಿ.', ans: 'Ohm\'s law: V = IR. In parallel, I = I1 + I2 + I3 → V/R = V/R1 + V/R2 + V/R3 → 1/R = 1/R1 + 1/R2 + 1/R3.' },
+        { id: 'rq2', subject: 'Mathematics', tag: 'Asked 5x', marks: 4, years: '2019, 2020, 2022, 2024, 2025', qEn: 'Find the sum of the first 20 terms of the AP: 2, 7, 12, ... using formula.', qKn: '2, 7, 12, ... ಸಮಾಂತರ ಶ್ರೇಢಿಯ ಮೊದಲ 20 ಪದಗಳ ಮೊತ್ತವನ್ನು ಕಂಡುಹಿಡಿಯಿರಿ.', ans: 'a=2, d=5, n=20. S_n = n/2 [2a + (n-1)d] = 10 [4 + 95] = 990.' },
+        { id: 'rq3', subject: 'Social Science', tag: 'Asked 4x', marks: 3, years: '2020, 2022, 2023, 2025', qEn: 'What were the economic causes of the First War of Indian Independence (1857)?', qKn: '1857ರ ಪ್ರಥಮ ಸ್ವಾತಂತ್ರ್ಯ ಸಂಗ್ರಾಮಕ್ಕೆ ಆರ್ಥಿಕ ಕಾರಣಗಳು ಯಾವುವು?', ans: 'Destruction of Indian handicrafts, heavy land taxes, poverty among farmers, and loss of employment for soldiers.' },
+        { id: 'rq4', subject: 'Science', tag: '3-Mark Favorite', marks: 3, years: '2019, 2022, 2023, 2024', qEn: 'Write the differences between aerobic and anaerobic respiration.', qKn: 'ವಾಯುವಿಕ ಮತ್ತು ಅವಾಯುವಿಕ ಉಸಿರಾಟಗಳ ನಡುವಿನ ವ್ಯತ್ಯಾಸಗಳನ್ನು ಬರೆಯಿರಿ.', ans: 'Aerobic uses oxygen, releases 38 ATP (complete breakdown). Anaerobic occurs without oxygen, releases 2 ATP (incomplete breakdown).' },
+        { id: 'rq5', subject: 'English', tag: 'Asked 5x', marks: 5, years: '2019–2025', qEn: 'Formal letter format for SSLC 5-mark question (to Headmaster or Officer).', qKn: 'ಎಸ್‌ಎಸ್‌ಎಲ್‌ಸಿ 5 ಅಂಕಗಳ ಔಪಚಾರಿಕ ಪತ್ರದ ಮಾದರಿ.', ans: 'From Address (½), Date (½), To Address (½), Salutation (½), Body (2), Closing & Signature (1).' },
+        { id: 'rq6', subject: 'Kannada', tag: 'Asked 4x', marks: 2, years: '2020, 2021, 2023, 2025', qEn: 'Differentiate between Agama and Adesha Sandhi with examples.', qKn: 'ಆಗಮ ಸಂಧಿ ಮತ್ತು ಆದೇಶ ಸಂಧಿಗಳ ನಡುವಿನ ವ್ಯತ್ಯಾಸವನ್ನು ಉದಾಹರಣೆ ಸಹಿತ ಬರೆಯಿರಿ.', ans: 'Agama adds a new letter (ಮರ + ಅನ್ನು = ಮರವನ್ನು); Adesha replaces a letter (ಮಳೆ + ಕಾಲ = ಮಳೆಗಾಲ).' }
+      ],
+      capsules: [
+        { id: 'c1', subject: 'Science', title: 'Ohm\'s Law in 60s', text: 'Ohm\'s law states that voltage equals current times resistance, V equals I R. In series, resistance adds up directly. In parallel, the reciprocal of total resistance equals the sum of reciprocals.' },
+        { id: 'c2', subject: 'Mathematics', title: 'AP & Quadratic Formulas', text: 'For an Arithmetic Progression, the nth term is a plus n minus 1 times d. For a quadratic equation a x squared plus b x plus c equals zero, x equals minus b plus or minus square root of b squared minus 4 a c divided by 2 a.' },
+        { id: 'c3', subject: 'Social Science', title: '1857 Revolt Summary', text: 'The 1857 First War of Independence began at Meerut due to greased cartridges, fueled by economic distress, Doctrine of Lapse, and loss of royal privileges.' }
+      ],
+      forum: [
+        { id: 'f1', author: 'Shravhya (10A)', subject: 'Science', text: 'Is Ohm\'s law diagram compulsory for 3 marks in SSLC?', reply: 'Teacher (teacher01): Yes! Always draw the circuit diagram with ammeter in series and voltmeter in parallel.' },
+        { id: 'f2', author: 'Darshan (9B)', subject: 'Mathematics', text: 'How do I remember the quadratic formula easily?', reply: 'Peer Tip: Sing it to the tune of "Pop Goes the Weasel" and practice 3 problems daily.' }
+      ],
+      pendingNotes: [],
+      quiz: [
+        { q: 'What is the SI unit of electrical resistance?', opts: ['Volt', 'Ampere', 'Ohm', 'Watt'], ans: 2 },
+        { q: 'What is the sum of angles in any triangle?', opts: ['90°', '180°', '270°', '360°'], ans: 1 }
+      ],
+      flashcards: [
+        { front: 'V = I × R', back: 'Ohm\'s Law: Voltage (V) equals Current (I) × Resistance (R).' },
+        { front: 'aₙ = a + (n - 1)d', back: 'nth term of an Arithmetic Progression.' },
+        { front: 'Powerhouse of the Cell', back: 'Mitochondria — generates ATP through cellular respiration.' },
+        { front: 'ಆಗಮ ಸಂಧಿ (Agama Sandhi)', back: 'A new letter (ಯ್ or ವ್) is inserted when two vowels join.' }
+      ]
+    };
+
+    let state = loadState();
+    let activePyq = null;
+    let showPyqAnswers = false;
+    let fcIndex = 0;
+    let quizScore = 0;
+    let weightageChartObj = null;
+    let repetitionChartObj = null;
+    let savedOnly = false;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        return Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), JSON.parse(raw));
+      } catch {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateRadar();
+    }
+
+    function toast(msg) {
+      document.getElementById('toastMsg').textContent = msg;
+      document.getElementById('toastBanner').classList.remove('hidden');
+      setTimeout(hideToast, 4000);
+    }
+    function hideToast() { document.getElementById('toastBanner').classList.add('hidden'); }
+
+    function navigateTo(view) {
+      document.querySelectorAll('.page-view').forEach(s => s.classList.add('hidden'));
+      const el = document.getElementById('view-' + view);
+      if (el) el.classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.toggle('bg-tealbrand', b.dataset.nav === view);
+        b.classList.toggle('text-white', b.dataset.nav === view);
+      });
+      if (view === 'library') renderLibrary();
+      if (view === 'pyq') renderPyqVault();
+      if (view === 'analysis') renderRepeatedAnalysis();
+      if (view === 'audio') renderAudioCapsules();
+      if (view === 'practice') { renderQuiz(); renderFlashcard(); }
+      if (view === 'forum') renderForum();
+      if (view === 'staff') renderStaffPortal();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleLowBandwidth() {
+      state.lowBw = !state.lowBw;
+      document.body.classList.toggle('low-bandwidth', state.lowBw);
+      const lowBwBtn = document.getElementById('lowBwBtn');
+      if (lowBwBtn) lowBwBtn.textContent = 'Lite Mode: ' + (state.lowBw ? 'On' : 'Off');
+      saveState();
+      toast(state.lowBw ? 'Low-Bandwidth Lite Mode enabled.' : 'Standard visual mode restored.');
+    }
+
+    function toggleLang() {
+      state.lang = state.lang === 'en' ? 'kn' : 'en';
+      saveState();
+      renderHomeFeatured();
+      if (!document.getElementById('view-analysis').classList.contains('hidden')) renderRepeatedAnalysis();
+      toast(state.lang === 'kn' ? 'ಭಾಷೆ: ಕನ್ನಡ ಸಕ್ರಿಯವಾಗಿದೆ' : 'Language switched to English');
+    }
+
+    function adjustGlobalFont(delta) {
+      state.fontScale = delta === 0 ? 0 : Math.max(-1, Math.min(2, state.fontScale + delta));
+      document.documentElement.style.fontSize = (16 + state.fontScale * 1.5) + 'px';
+      saveState();
+    }
+
+    function updateRadar() {
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('radarStreak', state.streak);
+      setTxt('radarXp', state.xp);
+      setTxt('radarRead', state.chaptersRead);
+      setTxt('radarQuiz', state.quizzesSolved);
+      setTxt('statResources', state.resources.length);
+      setTxt('statSaved', state.savedIds.length);
+      setTxt('statForum', state.forum.length);
+      const pct = Math.min(100, (state.xp % 100));
+      setTxt('xpProgressText', `${state.xp % 100} / 100 XP`);
+      const bar = document.getElementById('xpProgressBar');
+      if (bar) bar.style.width = pct + '%';
+    }
+
+    function addXp(points) { state.xp += points; saveState(); }
+
+    /* HOME FEATURED */
+    function renderHomeFeatured() {
+      const grid = document.getElementById('homeFeaturedGrid');
+      if (!grid) return;
+      grid.innerHTML = state.resources.slice(0, 3).map(r => `
+        <div class="editorial-card editorial-card-hover rounded-2xl p-5 flex flex-col justify-between gap-3">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-full bg-tealbrand-soft text-tealbrand text-[11px] font-bold">Class ${r.classNum} · ${r.subject}</span>
+            <h3 class="font-editorial text-lg font-bold text-slate-900 mt-2">${state.lang === 'kn' ? r.titleKn : r.title}</h3>
+            <p class="text-xs text-slate-500 mt-1">${r.summary}</p>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-warmborder">
+            <button type="button" onclick="speakText('${(r.title + '. ' + r.summary).replace(/'/g, '')}')" class="text-xs font-semibold text-saffron hover:underline cursor-pointer">🔊 Listen</button>
+            <button type="button" onclick="toggleSave('${r.id}')" class="text-xs font-semibold text-tealbrand hover:underline cursor-pointer">${state.savedIds.includes(r.id) ? 'Saved ✓' : 'Bookmark'}</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /* LIBRARY */
+    function toggleSave(id) {
+      if (state.savedIds.includes(id)) state.savedIds = state.savedIds.filter(x => x !== id);
+      else { state.savedIds.push(id); addXp(5); }
+      saveState(); renderHomeFeatured(); renderLibrary();
+    }
+    function toggleSavedOnly() {
+      savedOnly = !savedOnly;
+      document.getElementById('savedOnlyBtn').textContent = savedOnly ? 'Showing Saved ✓' : 'Show Saved Only';
+      renderLibrary();
+    }
+    function renderLibrary() {
+      const q = (document.getElementById('searchInput')?.value || '').toLowerCase();
+      const cls = document.getElementById('filterClass')?.value || '';
+      const type = document.getElementById('filterType')?.value || '';
+      const filtered = state.resources.filter(r =>
+        (!cls || r.classNum === cls) &&
+        (!type || r.type === type) &&
+        (!savedOnly || state.savedIds.includes(r.id)) &&
+        (!q || r.title.toLowerCase().includes(q) || r.titleKn.includes(q) || r.subject.toLowerCase().includes(q))
+      );
+      const countEl = document.getElementById('libraryCount');
+      if (countEl) countEl.textContent = filtered.length;
+      const gridEl = document.getElementById('libraryGrid');
+      if (!gridEl) return;
+      gridEl.innerHTML = filtered.map(r => `
+        <div class="editorial-card editorial-card-hover rounded-2xl p-5 flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex justify-between items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-tealbrand-soft text-tealbrand text-[11px] font-bold">Class ${r.classNum} · ${r.subject}</span>
+              <span class="text-[11px] text-slate-400 font-semibold">${r.type}</span>
+            </div>
+            <h3 class="font-editorial text-lg font-bold text-tealbrand mt-2">${state.lang === 'kn' ? r.titleKn : r.title}</h3>
+            <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">${r.summary}</p>
+          </div>
+          <div class="flex items-center justify-between pt-3 border-t border-warmborder">
+            <button type="button" onclick="speakText('${(r.title + '. ' + r.summary).replace(/'/g, '')}'); addXp(5);" class="px-3 py-1 rounded-full bg-saffron-soft text-amber-900 text-xs font-semibold cursor-pointer">🔊 Read Aloud</button>
+            <button type="button" onclick="toggleSave('${r.id}')" class="px-3 py-1 rounded-full border border-warmborder text-xs font-semibold cursor-pointer">${state.savedIds.includes(r.id) ? 'Saved ✓' : 'Save'}</button>
+          </div>
+        </div>
+      `).join('') || '<p class="text-sm text-slate-500 col-span-3">No matching resources found.</p>';
+    }
+
+    /* PYQ VAULT */
+    function renderPyqVault() {
+      const cls = document.getElementById('pyqFilterClass').value;
+      const sub = document.getElementById('pyqFilterSubject').value;
+      const yr = document.getElementById('pyqFilterYear').value;
+      const tp = document.getElementById('pyqFilterType').value;
+      const list = state.pyqs.filter(p =>
+        (!cls || p.classNum === cls) && (!sub || p.subject === sub) && (!yr || p.year === yr) && (!tp || p.type === tp)
+      );
+      const countEl = document.getElementById('pyqCount');
+      if (countEl) countEl.textContent = list.length;
+      const gridEl = document.getElementById('pyqGrid');
+      if (!gridEl) return;
+      gridEl.innerHTML = list.map(p => `
+        <div class="editorial-card editorial-card-hover rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-2">
+            <div class="flex flex-wrap gap-1.5">
+              <span class="px-2.5 py-0.5 rounded-full bg-tealbrand-soft text-tealbrand text-[11px] font-bold">Class ${p.classNum}</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-saffron-soft text-amber-900 text-[11px] font-bold">${p.year} · ${p.type}</span>
+            </div>
+            <h3 class="font-editorial text-lg font-bold text-slate-900">${p.title}</h3>
+            <p class="text-xs text-slate-500">${p.subject} · ${p.marks} Marks · ${p.duration} · Bilingual EN/KN</p>
+          </div>
+          <button type="button" onclick="openPyqModal('${p.id}')" class="w-full py-2 rounded-full bg-tealbrand hover:bg-tealbrand-light text-white text-xs font-semibold cursor-pointer">
+            Preview Paper &amp; Answer Key
+          </button>
+        </div>
+      `).join('') || '<p class="text-sm text-slate-500 col-span-3">No papers match these filters.</p>';
+    }
+
+    function openPyqModal(id) {
+      activePyq = state.pyqs.find(p => p.id === id);
+      if (!activePyq) return;
+      showPyqAnswers = false;
+      document.getElementById('pyqModalMeta').textContent = `Class ${activePyq.classNum} · ${activePyq.subject} · ${activePyq.year} · ${activePyq.marks} Marks`;
+      document.getElementById('pyqModalTitle').textContent = activePyq.title;
+      document.getElementById('pyqAnswerToggleBtn').textContent = 'Show Answer Key';
+      renderPyqModalBody();
+      document.getElementById('pyqModal').classList.remove('hidden');
+      addXp(10);
+    }
+    function closePyqModal() { document.getElementById('pyqModal').classList.add('hidden'); }
+    function togglePyqAnswerKey() {
+      showPyqAnswers = !showPyqAnswers;
+      document.getElementById('pyqAnswerToggleBtn').textContent = showPyqAnswers ? 'Hide Answer Key' : 'Show Answer Key';
+      renderPyqModalBody();
+    }
+    function renderPyqModalBody() {
+      document.getElementById('pyqModalBody').innerHTML = activePyq.sections.map(sec => `
+        <div class="space-y-2.5">
+          <h4 class="font-bold text-tealbrand border-b border-warmborder pb-1">${sec.heading}</h4>
+          ${sec.items.map((it, i) => `
+            <div class="p-3 rounded-xl bg-paper border border-warmborder">
+              <div class="font-semibold text-slate-900">${i + 1}. ${it.q}</div>
+              ${showPyqAnswers ? `<div class="mt-2 p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs"><b>Answer Key:</b> ${it.a}</div>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      `).join('');
+    }
+    function downloadActivePyq() {
+      if (!activePyq) return;
+      let txt = `${activePyq.title}\nClass ${activePyq.classNum} | ${activePyq.subject} | ${activePyq.marks} Marks\n\n`;
+      activePyq.sections.forEach(s => {
+        txt += `${s.heading}\n`;
+        s.items.forEach((it, i) => { txt += `Q${i + 1}. ${it.q}\nAns: ${it.a}\n\n`; });
+      });
+      const blob = new Blob([txt], { type: 'text/plain' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${activePyq.subject}_${activePyq.year}_PYQ.txt`;
+      a.click();
+    }
+
+    /* MOST REPEATED QUESTIONS ANALYSIS + CHARTS */
+    function renderRepeatedAnalysis() {
+      const subEl = document.getElementById('analysisSubjectFilter');
+      const sub = subEl ? subEl.value : '';
+      const rows = state.repeatedQs.filter(r => !sub || r.subject === sub);
+      const tbody = document.getElementById('repeatedTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = rows.map(r => `
+        <tr class="hover:bg-paper/70">
+          <td class="px-5 py-4 align-top">
+            <span class="px-2.5 py-0.5 rounded-full bg-saffron-soft text-amber-900 text-[11px] font-bold">${r.tag}</span>
+            <div class="text-xs font-semibold text-tealbrand mt-1">${r.subject}</div>
+          </td>
+          <td class="px-5 py-4 align-top">
+            <div class="font-semibold text-slate-900">${state.lang === 'kn' ? r.qKn : r.qEn}</div>
+            <div id="ans-${r.id}" class="hidden mt-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+              <b>Model Answer:</b> ${r.ans}
+            </div>
+          </td>
+          <td class="px-5 py-4 align-top font-bold text-slate-700">${r.marks}M</td>
+          <td class="px-5 py-4 align-top text-xs text-slate-500">${r.years}</td>
+          <td class="px-5 py-4 align-top text-right space-y-1.5 whitespace-nowrap">
+            <button type="button" onclick="document.getElementById('ans-${r.id}').classList.toggle('hidden')" class="px-3 py-1 rounded-full bg-tealbrand-soft text-tealbrand text-xs font-semibold cursor-pointer">Show Answer</button><br/>
+            <button type="button" onclick="speakText('${(r.qEn + '. Model answer: ' + r.ans).replace(/'/g, '')}')" class="px-3 py-1 rounded-full bg-saffron-soft text-amber-900 text-xs font-semibold cursor-pointer">🔊 Read Aloud</button>
+          </td>
+        </tr>
+      `).join('');
+
+      if (typeof Chart !== 'undefined') {
+        const wCtx = document.getElementById('weightageChart');
+        if (weightageChartObj) weightageChartObj.destroy();
+        weightageChartObj = new Chart(wCtx, {
+          type: 'bar',
+          data: {
+            labels: ['Electricity', 'Quadratic/AP', '1857 Revolt', 'Life Processes', 'Grammar/Letter', 'Sandhi/Samasa'],
+            datasets: [{ label: 'Avg. Marks Weightage', data: [12, 14, 10, 11, 13, 8], backgroundColor: ['#0f4c4c', '#d97706', '#115e59', '#f59e0b', '#093434', '#b45309'], borderRadius: 8 }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+
+        const rCtx = document.getElementById('repetitionChart');
+        if (repetitionChartObj) repetitionChartObj.destroy();
+        repetitionChartObj = new Chart(rCtx, {
+          type: 'doughnut',
+          data: {
+            labels: ['Science', 'Mathematics', 'Social Science', 'English', 'Kannada'],
+            datasets: [{ data: [30, 26, 18, 15, 11], backgroundColor: ['#0f4c4c', '#d97706', '#115e59', '#f59e0b', '#64748b'] }]
+          },
+          options: { responsive: true, maintainAspectRatio: false }
+        });
+      }
+    }
+
+    /* SPEECH & VIDYA AI */
+    function speakText(text) {
+      if (!('speechSynthesis' in window)) { toast('Voice narration is not supported on this browser.'); return; }
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 0.95;
+      u.lang = state.lang === 'kn' ? 'kn-IN' : 'en-IN';
+      window.speechSynthesis.speak(u);
+    }
+    function stopSpeech() { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); }
+
+    function renderAudioCapsules() {
+      const grid = document.getElementById('audioCapsulesGrid');
+      if (!grid) return;
+      grid.innerHTML = state.capsules.map(c => `
+        <div class="editorial-card rounded-2xl p-5 space-y-3">
+          <span class="px-2.5 py-0.5 rounded-full bg-tealbrand-soft text-tealbrand text-[11px] font-bold">${c.subject}</span>
+          <h3 class="font-editorial text-lg font-bold text-slate-900">${c.title}</h3>
+          <p class="text-xs text-slate-600">${c.text}</p>
+          <button type="button" onclick="playCapsule('${c.id}')" class="px-4 py-1.5 rounded-full bg-saffron hover:bg-saffron-light text-white text-xs font-semibold cursor-pointer">▶ Play 60s Summary</button>
+        </div>
+      `).join('');
+    }
+    function playCapsule(id) {
+      const c = state.capsules.find(x => x.id === id);
+      if (!c) return;
+      document.getElementById('capsuleNowTitle').textContent = c.title;
+      document.getElementById('capsuleWave').classList.remove('hidden');
+      speakText(c.title + '. ' + c.text);
+    }
+
+    function clearAiChat() {
+      const box = document.getElementById('aiChatMessages');
+      if (!box) return;
+      box.innerHTML = '<div class="p-3.5 rounded-2xl bg-tealbrand-soft text-tealbrand text-sm max-w-[85%]"><b>Vidya AI:</b> Hello! Ask me any Class 1–10 doubt, SSLC exam tip, or tap the <b>Mic</b> button to speak.</div>';
+    }
+    function appendAiMsg(sender, text, isUser) {
+      const box = document.getElementById('aiChatMessages');
+      if (!box) return;
+      const div = document.createElement('div');
+      div.className = isUser ? 'ml-auto p-3.5 rounded-2xl bg-tealbrand text-white text-sm max-w-[80%]' : 'p-3.5 rounded-2xl bg-white border border-warmborder text-slate-800 text-sm max-w-[85%] space-y-1.5';
+      div.innerHTML = isUser ? text : `<div><b>${sender}:</b> ${text}</div><button type="button" onclick="speakText('${text.replace(/'/g, '')}')" class="text-[11px] font-semibold text-saffron hover:underline cursor-pointer">🔊 Read Aloud</button>`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+    function sendQuickPrompt(p) { document.getElementById('aiPromptInput').value = p; handleAiSubmit(new Event('submit')); }
+    function summarizeActiveChapter() { sendQuickPrompt('Summarize Ohm\'s Law & Electricity in 3 simple bullet points'); }
+    function handleAiSubmit(e) {
+      if (e && e.preventDefault) e.preventDefault();
+      const input = document.getElementById('aiPromptInput');
+      const q = input.value.trim();
+      if (!q) return;
+      input.value = '';
+      appendAiMsg('You', q, true);
+      const ql = q.toLowerCase();
+      let ans = 'Break this topic into 3 parts: Definition, Formula/Rule, and 1 real-life example. Check the Repeated Qs tab for board exam weightage!';
+      if (ql.includes('ohm') || ql.includes('newton')) ans = 'Ohm\'s Law: V = I × R (at constant temp). Newton\'s 2nd Law: F = m × a. Always state the formula first to earn step marks in SSLC!';
+      else if (ql.includes('kannada') || ql.includes('photo')) ans = 'ದ್ಯುತಿಸಂಶ್ಲೇಷಣೆ (Photosynthesis): ಹಸಿರು ಸಸ್ಯಗಳು ಸೂರ್ಯನ ಬೆಳಕು, ನೀರು ಮತ್ತು ಕಾರ್ಬನ್ ಡೈಆಕ್ಸೈಡ್ ಬಳಸಿ ಆಹಾರ ತಯಾರಿಸುವ ಪ್ರಕ್ರಿಯೆ.';
+      else if (ql.includes('repeated') || ql.includes('sslc')) ans = 'Top SSLC repeated areas: Electricity (Ohm\'s law, parallel resistors), AP & Quadratic Equations, 1857 Revolt, Heart diagram, and Formal Letter format (asked 4–5 times each).';
+      else if (ql.includes('quiz') || ql.includes('mcq')) ans = '1) SI unit of resistance? (Ohm) 2) Functional unit of kidney? (Nephron) 3) Sum of angles in a triangle? (180°).';
+      setTimeout(() => appendAiMsg('Vidya AI', ans, false), 250);
+    }
+    function startVoiceQuestion() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { toast('Speech recognition not supported in this browser.'); return; }
+      const btn = document.getElementById('aiMicBtn');
+      const rec = new SR();
+      rec.lang = state.lang === 'kn' ? 'kn-IN' : 'en-IN';
+      btn.classList.add('mic-listening');
+      rec.onresult = (ev) => {
+        document.getElementById('aiPromptInput').value = ev.results[0][0].transcript;
+        handleAiSubmit(new Event('submit'));
+      };
+      rec.onend = () => btn.classList.remove('mic-listening');
+      rec.start();
+    }
+
+    /* PRACTICE */
+    function renderQuiz() {
+      const el = document.getElementById('quizContainer');
+      if (!el) return;
+      el.innerHTML = state.quiz.map((q, qi) => `
+        <div class="p-4 rounded-2xl bg-paper border border-warmborder space-y-2">
+          <div class="font-semibold text-sm">${qi + 1}. ${q.q}</div>
+          <div class="grid grid-cols-2 gap-2">
+            ${q.opts.map((o, oi) => `<button type="button" onclick="checkQuiz(${qi}, ${oi})" class="px-3 py-1.5 rounded-xl border border-warmborder bg-white hover:bg-tealbrand-soft text-xs font-medium cursor-pointer">${o}</button>`).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+    function checkQuiz(qi, oi) {
+      if (state.quiz[qi].ans === oi) { quizScore++; state.quizzesSolved++; addXp(10); toast('Correct! +10 XP'); }
+      else toast('Try again! Hint: check the formula sheet.');
+      document.getElementById('quizScoreBadge').textContent = 'Score: ' + quizScore;
+    }
+    function renderFlashcard() {
+      const c = state.flashcards[fcIndex];
+      document.getElementById('fcFront').textContent = c.front;
+      document.getElementById('fcBack').textContent = c.back;
+      document.getElementById('fcCounter').textContent = `${fcIndex + 1} / ${state.flashcards.length}`;
+      document.getElementById('flashcardEl').classList.remove('is-flipped');
+    }
+    function prevFlashcard() { fcIndex = (fcIndex - 1 + state.flashcards.length) % state.flashcards.length; renderFlashcard(); }
+    function nextFlashcard() { fcIndex = (fcIndex + 1) % state.flashcards.length; renderFlashcard(); }
+
+    /* FORUM */
+    function renderForum() {
+      const el = document.getElementById('forumList');
+      if (!el) return;
+      el.innerHTML = state.forum.map(f => `
+        <div class="editorial-card rounded-2xl p-4 space-y-2">
+          <div class="flex justify-between text-xs"><b class="text-tealbrand">${f.author}</b><span class="px-2 py-0.5 rounded-full bg-saffron-soft text-amber-900 font-semibold">${f.subject}</span></div>
+          <p class="text-sm text-slate-800">${f.text}</p>
+          ${f.reply ? `<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">${f.reply}</div>` : ''}
+        </div>
+      `).join('');
+    }
+    function submitDoubt(e) {
+      e.preventDefault();
+      state.forum.unshift({ id: 'f' + Date.now(), author: document.getElementById('doubtAuthor').value, subject: document.getElementById('doubtSubject').value, text: document.getElementById('doubtText').value, reply: '' });
+      e.target.reset(); addXp(10); renderForum(); toast('Doubt posted to Forum!');
+    }
+    function submitPendingNote(e) {
+      e.preventDefault();
+      state.pendingNotes.push({ id: 'pn' + Date.now(), title: document.getElementById('subTitle').value, subject: document.getElementById('subSubject').value, classNum: document.getElementById('subClass').value, summary: document.getElementById('subContent').value });
+      e.target.reset(); saveState(); toast('Note submitted to Staff Approval Queue!');
+    }
+
+    /* STAFF AUTH & PORTAL */
+    function openStaffLogin() { document.getElementById('staffLoginModal').classList.remove('hidden'); }
+    function closeStaffLogin() { document.getElementById('staffLoginModal').classList.add('hidden'); document.getElementById('staffLoginError').classList.add('hidden'); }
+    function handleStaffLogin(e) {
+      e.preventDefault();
+      const id = document.getElementById('staffIdInput').value.trim();
+      const pass = document.getElementById('staffPassInput').value;
+      if (!STAFF_ACCOUNTS[id] || STAFF_ACCOUNTS[id].pass !== pass) { document.getElementById('staffLoginError').classList.remove('hidden'); return; }
+      state.staffSession = { id, role: STAFF_ACCOUNTS[id].role };
+      saveState(); e.target.reset(); closeStaffLogin(); applyStaffSession(); toast(`Signed in as ${state.staffSession.role}`);
+    }
+    function logoutStaff() { state.staffSession = null; saveState(); applyStaffSession(); navigateTo('home'); }
+    function applyStaffSession() {
+      const badge = document.getElementById('roleBadge');
+      const loginBtn = document.getElementById('staffAuthBtn');
+      const logoutBtn = document.getElementById('staffLogoutBtn');
+      const navStaff = document.getElementById('navStaff');
+      if (state.staffSession) {
+        if (badge) badge.textContent = `${state.staffSession.role} (${state.staffSession.id})`;
+        if (loginBtn) loginBtn.classList.add('hidden');
+        if (logoutBtn) logoutBtn.classList.remove('hidden');
+        if (navStaff) navStaff.classList.remove('hidden');
+      } else {
+        if (badge) badge.textContent = 'Student (Open)';
+        if (loginBtn) loginBtn.classList.remove('hidden');
+        if (logoutBtn) logoutBtn.classList.add('hidden');
+        if (navStaff) navStaff.classList.add('hidden');
+      }
+    }
+    function renderStaffPortal() {
+      const countEl = document.getElementById('pendingCount');
+      if (countEl) countEl.textContent = state.pendingNotes.length;
+      const listEl = document.getElementById('pendingQueueList');
+      if (!listEl) return;
+      listEl.innerHTML = state.pendingNotes.map(n => `
+        <div class="p-3 rounded-xl bg-paper border border-warmborder flex items-center justify-between gap-2">
+          <div><div class="font-bold text-slate-800">${n.title}</div><div class="text-xs text-slate-500">Class ${n.classNum} · ${n.subject}</div></div>
+          <button type="button" onclick="approveNote('${n.id}')" class="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-semibold cursor-pointer">Approve</button>
+        </div>
+      `).join('') || '<p class="text-xs text-slate-500">No pending student submissions right now.</p>';
+    }
+    function approveNote(id) {
+      const n = state.pendingNotes.find(x => x.id === id);
+      if (!n) return;
+      state.resources.unshift({ id: 'res' + Date.now(), classNum: n.classNum, subject: n.subject, type: 'Revision Notes', title: n.title, titleKn: n.title, summary: n.summary });
+      state.pendingNotes = state.pendingNotes.filter(x => x.id !== id);
+      saveState(); renderStaffPortal(); toast('Approved & published to Library!');
+    }
+    function addStaffPyq(e) {
+      e.preventDefault();
+      state.pyqs.unshift({
+        id: 'pyq' + Date.now(),
+        classNum: document.getElementById('stPyqClass').value,
+        subject: document.getElementById('stPyqSubject').value,
+        year: document.getElementById('stPyqYear').value,
+        type: document.getElementById('stPyqType').value,
+        marks: 80, duration: '3 Hrs',
+        title: document.getElementById('stPyqTitle').value,
+        sections: [{ heading: 'Sample Section', items: [{ q: 'Question uploaded by staff.', a: 'Refer to official marking scheme.' }] }]
+      });
+      e.target.reset(); saveState(); toast('New PYQ published to Vault!');
+    }
+    function exportCatalogCsv() {
+      let csv = 'Category,Class,Subject,Title\n';
+      state.resources.forEach(r => { csv += `Library,${r.classNum},${r.subject},"${r.title}"\n`; });
+      state.pyqs.forEach(p => { csv += `PYQ (${p.year}),${p.classNum},${p.subject},"${p.title}"\n`; });
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'vidyasetu_catalog_and_pyq.csv';
+      a.click();
+    }
+
+    // INIT
+    window.addEventListener('DOMContentLoaded', () => {
+      if (state.lowBw) document.body.classList.add('low-bandwidth');
+      applyStaffSession();
+      updateRadar();
+      renderHomeFeatured();
+      clearAiChat();
+      navigateTo('home');
+    });
+  </script>
+</body>
+</html>
